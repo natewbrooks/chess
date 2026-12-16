@@ -21,6 +21,7 @@ public class Board {
     public Map<String, ChessBox> grid = new LinkedHashMap<String, ChessBox>();
     public int current_round = 1;
     public Team activeTeam = Team.WHITE;
+    public Coordinates enPassantTarget; // square a pawn just jumped over, null if there isn't one
     public final int ROW_SIZE = 8;
     public final int COL_SIZE = 8;
 
@@ -126,29 +127,36 @@ public class Board {
     // }
 
     public void move(ChessBox currentBox, ChessBox newBox) {
-        if (currentBox.chessPiece.team == newBox.chessPiece.team || currentBox.chessPiece.team != activeTeam) {
-            // Do not allow a piece to be moved if it's not its team's turn
+        Piece piece = currentBox.chessPiece;
+        Coordinates from = new Coordinates(piece.coords);
+        Coordinates to = new Coordinates(newBox.chessPiece.coords);
+
+        if (piece.team != activeTeam || !legalMoves(piece).contains(to)) {
+            // Do not allow a piece to be moved if it's not its team's turn or the move is illegal
             return;
         }
 
-        ArrayList<Coordinates> moveLocations = currentBox.chessPiece.move();
-        ArrayList<Coordinates> attackLocations = currentBox.chessPiece.attack();
+        boolean enPassant = piece instanceof Pawn && to.equals(enPassantTarget);
+        newBox.swapChessPieces(currentBox);
 
-        if (newBox.chessPiece instanceof Empty) {
-            if (moveLocations != null && moveLocations.contains(newBox.chessPiece.coords)) {
-                newBox.swapChessPieces(currentBox);
-            }
-        } else if (newBox.chessPiece instanceof Piece) {
-            if (attackLocations != null && attackLocations.contains(newBox.chessPiece.coords)) {
-                newBox.swapChessPieces(currentBox);
-            }
+        if (enPassant) {
+            // remove the pawn that got passed
+            place(new Empty(new Coordinates(from.row, to.col), Team.NONE));
+        } else if (piece instanceof King && Math.abs(to.col - from.col) == 2) {
+            // castling, bring the rook to the other side of the king
+            int rookCol = (to.col > from.col) ? 8 : 1;
+            ChessBox rookBox = search(new Coordinates(from.row, rookCol).position);
+            ChessBox rookTarget = search(new Coordinates(from.row, (from.col + to.col) / 2).position);
+            rookTarget.swapChessPieces(rookBox);
+        } else if (piece instanceof Pawn && (to.row == 1 || to.row == 8)) {
+            // promotion is always a queen
+            place(new Queen(to, piece.team));
         }
 
-        Piece currentPiece = currentBox.chessPiece;
-        if (currentPiece instanceof Pawn) {
-            Pawn pawn = (Pawn) currentPiece;
-            pawn.setLastMovedPawn(newBox); // Set the last moved pawn reference
-            pawn.updateEnPassantAvailability(); // Update en passant availability
+        // Update en passant availability
+        enPassantTarget = null;
+        if (piece instanceof Pawn && Math.abs(to.row - from.row) == 2) {
+            enPassantTarget = new Coordinates((from.row + to.row) / 2, from.col);
         }
 
         // switch active team
@@ -162,6 +170,110 @@ public class Board {
             case NONE:
                 break;
         }
+    }
+
+    public void place(Piece piece) {
+        ChessBox box = search(piece.coords.position);
+        box.chessPiece = piece;
+        box.updateIcon(piece);
+    }
+
+    public ArrayList<Coordinates> legalMoves(Piece piece) {
+        ArrayList<Coordinates> endpoints = new ArrayList<>();
+        for (Coordinates target : piece.move()) {
+            if (!leavesKingInCheck(piece, target)) {
+                endpoints.add(target);
+            }
+        }
+        for (Coordinates target : piece.attack()) {
+            // most pieces attack the same way they move so skip the repeats
+            if (!endpoints.contains(target) && !leavesKingInCheck(piece, target)) {
+                endpoints.add(target);
+            }
+        }
+        return endpoints;
+    }
+
+    public boolean inCheck(Team team) {
+        for (ChessBox box : grid.values()) {
+            Piece piece = box.chessPiece;
+            if (piece instanceof Empty || piece.team == team) {
+                continue;
+            }
+            for (Coordinates target : piece.attack()) {
+                Piece hit = search(target.position).chessPiece;
+                if (hit instanceof King && hit.team == team) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public boolean leavesKingInCheck(Piece piece, Coordinates target) {
+        Coordinates from = piece.coords;
+        ChessBox currentBox = search(from.position);
+        ChessBox newBox = search(target.position);
+        ChessBox capturedBox = newBox;
+        if (piece instanceof Pawn && target.equals(enPassantTarget)) {
+            // the captured pawn is beside this one, not on the target
+            capturedBox = search(new Coordinates(from.row, target.col).position);
+        }
+        Piece captured = capturedBox.chessPiece;
+        Piece replaced = newBox.chessPiece;
+
+        // pretend to make the move
+        capturedBox.chessPiece = new Empty(captured.coords, Team.NONE);
+        currentBox.chessPiece = new Empty(from, Team.NONE);
+        newBox.chessPiece = piece;
+        piece.coords = target;
+
+        boolean check = inCheck(piece.team);
+
+        // put everything back
+        piece.coords = from;
+        newBox.chessPiece = replaced;
+        capturedBox.chessPiece = captured;
+        currentBox.chessPiece = piece;
+        return check;
+    }
+
+    public boolean hasLegalMove(Team team) {
+        for (ChessBox box : grid.values()) {
+            Piece piece = box.chessPiece;
+            if (piece.team == team && !(piece instanceof Empty) && legalMoves(piece).size() > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public String status() {
+        String name = (activeTeam == Team.WHITE) ? "White" : "Black";
+        String opponent = (activeTeam == Team.WHITE) ? "Black" : "White";
+        boolean check = inCheck(activeTeam);
+
+        if (!hasLegalMove(activeTeam)) {
+            if (check) {
+                return "Checkmate - " + opponent + " wins!";
+            }
+            return "Stalemate - draw";
+        }
+
+        if (check) {
+            return name + " to move - check!";
+        }
+        return name + " to move";
+    }
+
+    public void reset() {
+        // clear the board then set it back up
+        for (ChessBox box : grid.values()) {
+            place(new Empty(box.chessPiece.coords, Team.NONE));
+        }
+        setupChess();
+        activeTeam = Team.WHITE;
+        enPassantTarget = null;
     }
 
     public ChessBox search(String position) {

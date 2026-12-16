@@ -21,7 +21,7 @@ public abstract class Piece extends JLabel {
     public Piece(Coordinates c, Team team) {
         coords = c;
         this.team = team;
-        this.setPreferredSize(new Dimension(120, 120));
+        this.setPreferredSize(new Dimension(75, 75));
     }
 
     public Piece(char row, int col) {

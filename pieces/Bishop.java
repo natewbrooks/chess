@@ -15,10 +15,10 @@ public class Bishop extends Piece {
     public Bishop(Coordinates c, Team team) {
         super(c, team);
         whiteIcon = new ImageIcon(
-                new ImageIcon("chess/icons/WhiteBishop60.png").getImage().getScaledInstance(75, 75,
+                new ImageIcon(Bishop.class.getResource("/chess/icons/WhiteBishop60.png")).getImage().getScaledInstance(75, 75,
                         Image.SCALE_SMOOTH));
         blackIcon = new ImageIcon(
-                new ImageIcon("chess/icons/BlackBishop60.png").getImage().getScaledInstance(75, 75,
+                new ImageIcon(Bishop.class.getResource("/chess/icons/BlackBishop60.png")).getImage().getScaledInstance(75, 75,
                         Image.SCALE_SMOOTH));
         switch (team) {
             case WHITE:
@@ -36,8 +36,8 @@ public class Bishop extends Piece {
 
     public Bishop(char row, int col) {
         super(row, col);
-        whiteIcon = new ImageIcon("chess/icons/WhiteBishop60.png");
-        blackIcon = new ImageIcon("chess/icons/BlackBishop60.png");
+        whiteIcon = new ImageIcon(Bishop.class.getResource("/chess/icons/WhiteBishop60.png"));
+        blackIcon = new ImageIcon(Bishop.class.getResource("/chess/icons/BlackBishop60.png"));
     }
 
     public ArrayList<Coordinates> move() {
