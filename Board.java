@@ -22,6 +22,9 @@ public class Board {
     public int current_round = 1;
     public Team activeTeam = Team.WHITE;
     public Coordinates enPassantTarget; // square a pawn just jumped over, null if there isn't one
+    public ArrayList<String> history = new ArrayList<String>(); // squares of every move, like E2E4
+    public ArrayList<String> notation = new ArrayList<String>(); // the same moves the way players write them
+    public String result; // set when a player resigns or both agree to a draw
     public final int ROW_SIZE = 8;
     public final int COL_SIZE = 8;
 
@@ -131,10 +134,11 @@ public class Board {
         Coordinates from = new Coordinates(piece.coords);
         Coordinates to = new Coordinates(newBox.chessPiece.coords);
 
-        if (piece.team != activeTeam || !legalMoves(piece).contains(to)) {
+        if (result != null || piece.team != activeTeam || !legalMoves(piece).contains(to)) {
             // Do not allow a piece to be moved if it's not its team's turn or the move is illegal
             return;
         }
+        String written = write(piece, from, to);
 
         boolean enPassant = piece instanceof Pawn && to.equals(enPassantTarget);
         newBox.swapChessPieces(currentBox);
@@ -169,6 +173,75 @@ public class Board {
                 break;
             case NONE:
                 break;
+        }
+
+        if (inCheck(activeTeam)) {
+            written += hasLegalMove(activeTeam) ? "+" : "#";
+        }
+        history.add(from.position + to.position);
+        notation.add(written);
+    }
+
+    /** Writes a move before it is made, like Nbd2, exd5 or O-O */
+    public String write(Piece piece, Coordinates from, Coordinates to) {
+        if (piece instanceof King && Math.abs(to.col - from.col) == 2) {
+            return to.col > from.col ? "O-O" : "O-O-O";
+        }
+
+        String target = to.position.toLowerCase();
+        String file = from.position.substring(0, 1).toLowerCase();
+        boolean capture = !(search(to.position).chessPiece instanceof Empty);
+        if (piece instanceof Pawn) {
+            capture = capture || to.equals(enPassantTarget);
+            return (capture ? file + "x" : "") + target + (to.row == 1 || to.row == 8 ? "=Q" : "");
+        }
+
+        // say which piece moved if another of the same kind could go there
+        boolean shared = false;
+        boolean sameCol = false;
+        boolean sameRow = false;
+        for (ChessBox box : grid.values()) {
+            Piece other = box.chessPiece;
+            if (other != piece && other.team == piece.team && other.getClass() == piece.getClass()
+                    && legalMoves(other).contains(to)) {
+                shared = true;
+                sameCol = sameCol || other.coords.col == from.col;
+                sameRow = sameRow || other.coords.row == from.row;
+            }
+        }
+        String origin = "";
+        if (shared && (!sameCol || sameRow)) {
+            origin += file;
+        }
+        if (sameCol) {
+            origin += from.row;
+        }
+
+        String letter = piece instanceof Knight ? "N" : piece.getClass().getSimpleName().substring(0, 1);
+        return letter + origin + (capture ? "x" : "") + target;
+    }
+
+    public void resign() {
+        result = (activeTeam == Team.WHITE) ? "White resigned - Black wins!" : "Black resigned - White wins!";
+    }
+
+    public boolean isOver() {
+        return result != null || !hasLegalMove(activeTeam);
+    }
+
+    /** Takes back a resignation or draw, otherwise replays the game without the last move */
+    public void undo() {
+        if (result != null) {
+            result = null;
+            return;
+        }
+        if (history.isEmpty()) {
+            return;
+        }
+        ArrayList<String> moves = new ArrayList<String>(history.subList(0, history.size() - 1));
+        reset();
+        for (String move : moves) {
+            move(search(move.substring(0, 2)), search(move.substring(2)));
         }
     }
 
@@ -249,6 +322,9 @@ public class Board {
     }
 
     public String status() {
+        if (result != null) {
+            return result;
+        }
         String name = (activeTeam == Team.WHITE) ? "White" : "Black";
         String opponent = (activeTeam == Team.WHITE) ? "Black" : "White";
         boolean check = inCheck(activeTeam);
@@ -274,6 +350,9 @@ public class Board {
         setupChess();
         activeTeam = Team.WHITE;
         enPassantTarget = null;
+        history.clear();
+        notation.clear();
+        result = null;
     }
 
     public ChessBox search(String position) {

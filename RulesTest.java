@@ -42,6 +42,29 @@ public class RulesTest {
         expect("Stalemate - draw", board.status(), "stalemate");
         board.reset();
         expect("White to move", board.status(), "new game");
+
+        // en passant, castling both ways, captures and a promotion
+        load(start);
+        for (String move : "E2E4 A7A6 E4E5 D7D5 E5D6 C7D6 G1F3 B8C6 F1C4 C8G4 E1G1 D8A5 H2H3 E8C8".split(" ")) {
+            play(move.substring(0, 2), move.substring(2));
+        }
+        expect("[e4, a6, e5, d5, exd6, cxd6, Nf3, Nc6, Bc4, Bg4, O-O, Qa5, h3, O-O-O]", board.notation, "move list");
+        board.undo();
+        expect("King Black E8", board.search("E8").chessPiece.getClass().getSimpleName() + " Black E8", "undo castling");
+        expect(13, board.notation.size(), "undo drops the last move");
+        board.resign();
+        expect("Black resigned - White wins!", board.status(), "resign");
+        play("H7", "H6");
+        expect(13, board.notation.size(), "no moves after resigning");
+        board.undo();
+        expect("Black to move", board.status(), "undo takes back a resignation");
+        load("k7/8/8/8/8/R7/8/R3K3");
+        expect("R1a2", board.write(board.search("A1").chessPiece, new Coordinates(1, 1), new Coordinates(2, 1)), "same column");
+        load("k7/8/8/8/8/8/8/1N1K1N2");
+        expect("Nbd2", board.write(board.search("B1").chessPiece, new Coordinates(1, 2), new Coordinates(2, 4)), "same row");
+        load("7k/P7/8/8/8/8/8/K7");
+        play("A7", "A8");
+        expect("[a8=Q+]", board.notation, "promotion with check");
     }
 
     static void expect(Object want, Object got, String name) {

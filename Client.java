@@ -4,6 +4,7 @@ import java.util.*;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableModel;
 
 import org.w3c.dom.events.MouseEvent;
 
@@ -27,7 +28,16 @@ public class Client {
     public static final boolean SHOW_ALL_COORDS = false;
     public static final Color SELECTION_COLOR = new Color(255, 153, 204);
     public static Board board = new Board();
+    public static final Color PANEL_COLOR = new Color(38, 36, 33);
+    public static JPanel turnPanel = new JPanel(new GridLayout(2, 1));
     public static JLabel statusLabel = new JLabel();
+    public static JLabel detailLabel = new JLabel();
+    public static DefaultTableModel moves = new DefaultTableModel(0, 3);
+    public static JTable movesTable = new JTable(moves);
+    public static JButton undoButton = new JButton("Undo");
+    public static JButton drawButton = new JButton("Draw");
+    public static JButton resignButton = new JButton("Resign");
+    public static JButton newGameButton = new JButton("New Game");
     // super unnecessary to hold it in a stack
     public static Stack<ChessBox> movementOptionsStack = new Stack<ChessBox>();
     public static Stack<ChessBox> attackOptionsStack = new Stack<ChessBox>();
@@ -37,7 +47,7 @@ public class Client {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         // the web page turns this on to hide the title bar
         frame.setUndecorated(Boolean.getBoolean("chess.web"));
-        frame.setSize(720, 780);
+        frame.setSize(980, 724);
         frame.setLayout(new BorderLayout(0, 0));
         if (!frame.isUndecorated()) {
             frame.setLocationRelativeTo(null);
@@ -53,46 +63,113 @@ public class Client {
         chessboardPanel.setBackground(Color.BLACK);
         contentPanel.add(chessboardPanel, BorderLayout.CENTER);
 
-        JPanel infoPanel = new JPanel();
-        infoPanel.setBackground(Color.ORANGE);
-        contentPanel.add(infoPanel, BorderLayout.SOUTH);
-
         // make the board
         board.assemble();
         for (ChessBox box : board.grid.values()) {
             chessboardPanel.add(box);
         }
 
-        // whose turn it is and how the game ended
-        statusLabel.setText(board.status());
-        statusLabel.setFont(new Font("SANS_SERIF", Font.BOLD, 24));
-        infoPanel.add(statusLabel);
-
-        JButton newGameButton = new JButton("New Game");
-        newGameButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                newGame();
-            }
-        });
-        infoPanel.add(newGameButton);
+        contentPanel.add(createSidePanel(), BorderLayout.EAST);
+        updateSidePanel();
 
         frame.setVisible(true);
     }
 
-    public static void newGame() {
+    public static JPanel createSidePanel() {
+        JPanel sidePanel = new JPanel(new BorderLayout(0, 10));
+        sidePanel.setBackground(PANEL_COLOR);
+        sidePanel.setBorder(new EmptyBorder(0, 10, 0, 0));
+        sidePanel.setPreferredSize(new Dimension(260, 0));
+
+        // whose turn it is and how the game ended
+        turnPanel.setBorder(new EmptyBorder(12, 12, 12, 12));
+        statusLabel.setFont(new Font("SANS_SERIF", Font.BOLD, 24));
+        detailLabel.setFont(new Font("SANS_SERIF", Font.BOLD, 16));
+        turnPanel.add(statusLabel);
+        turnPanel.add(detailLabel);
+        sidePanel.add(turnPanel, BorderLayout.NORTH);
+
+        // every move so far, one row for each pair
+        movesTable.setTableHeader(null);
+        movesTable.setEnabled(false);
+        movesTable.setShowGrid(false);
+        movesTable.setRowHeight(28);
+        movesTable.setFont(new Font("SANS_SERIF", Font.BOLD, 16));
+        movesTable.setBackground(PANEL_COLOR);
+        movesTable.setForeground(Color.WHITE);
+        movesTable.getColumnModel().getColumn(0).setMaxWidth(44);
+        JScrollPane scrollPane = new JScrollPane(movesTable);
+        scrollPane.setBorder(new EmptyBorder(0, 12, 0, 0));
+        scrollPane.setBackground(PANEL_COLOR);
+        scrollPane.getViewport().setBackground(PANEL_COLOR);
+        sidePanel.add(scrollPane, BorderLayout.CENTER);
+
+        JPanel buttonPanel = new JPanel(new GridLayout(2, 2, 8, 8));
+        buttonPanel.setBackground(PANEL_COLOR);
+        buttonPanel.setBorder(new EmptyBorder(0, 10, 10, 10));
+        ActionListener listener = new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                clearSelection();
+                if (e.getSource() == undoButton) {
+                    board.undo();
+                } else if (e.getSource() == drawButton) {
+                    board.result = "Draw - by agreement";
+                } else if (e.getSource() == resignButton) {
+                    board.resign();
+                } else {
+                    board.reset();
+                }
+                updateSidePanel();
+            }
+        };
+        for (JButton button : new JButton[] { undoButton, drawButton, resignButton, newGameButton }) {
+            button.setFont(new Font("SANS_SERIF", Font.BOLD, 14));
+            button.setBackground(new Color(69, 66, 62));
+            button.setForeground(Color.WHITE);
+            button.setFocusPainted(false);
+            button.setBorder(new EmptyBorder(12, 0, 12, 0));
+            button.addActionListener(listener);
+            buttonPanel.add(button);
+        }
+        sidePanel.add(buttonPanel, BorderLayout.SOUTH);
+        return sidePanel;
+    }
+
+    public static void updateSidePanel() {
+        String[] status = board.status().split(" - ");
+        statusLabel.setText(status[0]);
+        detailLabel.setText(status.length > 1 ? status[1] : "Move " + (board.notation.size() / 2 + 1));
+
+        // the panel takes the color of the team to move
+        boolean white = board.activeTeam == Team.WHITE;
+        turnPanel.setBackground(white ? Color.WHITE : Color.BLACK);
+        statusLabel.setForeground(white ? Color.BLACK : Color.WHITE);
+        detailLabel.setForeground(white ? Color.DARK_GRAY : Color.LIGHT_GRAY);
+
+        moves.setRowCount(0);
+        for (int i = 0; i < board.notation.size(); i += 2) {
+            String black = i + 1 < board.notation.size() ? board.notation.get(i + 1) : "";
+            moves.addRow(new Object[] { (i / 2 + 1) + ".", board.notation.get(i), black });
+        }
+        movesTable.scrollRectToVisible(movesTable.getCellRect(moves.getRowCount() - 1, 0, true));
+
+        undoButton.setEnabled(board.result != null || !board.history.isEmpty());
+        drawButton.setEnabled(!board.isOver());
+        resignButton.setEnabled(!board.isOver());
+    }
+
+    public static void clearSelection() {
         refreshMovementOptions();
         if (currentBox != null) {
             deselectBox(currentBox);
             currentBox = null;
         }
-        board.reset();
-        statusLabel.setText(board.status());
     }
 
     public static void highlightSelectedPiece(ChessBox newBox) {
         System.out.println("BOX CLICKED: " + newBox.chessPiece.coordinates());
-        if (currentBox == newBox) {
+        if (currentBox == newBox || board.result != null) {
             return;
         }
 
@@ -132,7 +209,7 @@ public class Client {
         } else {
             if (board.legalMoves(currentBox.chessPiece).contains(newBox.chessPiece.coords)) {
                 board.move(currentBox, newBox);
-                statusLabel.setText(board.status());
+                updateSidePanel();
                 deselectBox(currentBox);
                 currentBox = null;
                 refreshMovementOptions();
