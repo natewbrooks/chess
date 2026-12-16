@@ -8,6 +8,8 @@ import javax.swing.border.EmptyBorder;
 import org.w3c.dom.events.MouseEvent;
 
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.awt.event.MouseListener;
 import java.util.ArrayList;
 import java.util.Stack;
@@ -25,6 +27,7 @@ public class Client {
     public static final boolean SHOW_ALL_COORDS = false;
     public static final Color SELECTION_COLOR = new Color(255, 153, 204);
     public static Board board = new Board();
+    public static JLabel statusLabel = new JLabel();
     // super unnecessary to hold it in a stack
     public static Stack<ChessBox> movementOptionsStack = new Stack<ChessBox>();
     public static Stack<ChessBox> attackOptionsStack = new Stack<ChessBox>();
@@ -32,38 +35,23 @@ public class Client {
     public static void main(String[] args) {
         JFrame frame = new JFrame("Chess");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(1800, 1200);
+        frame.setSize(720, 780);
         frame.setLayout(new BorderLayout(0, 0));
         frame.setLocationRelativeTo(null);
         frame.getContentPane().setBackground(Color.BLACK);
         frame.setResizable(false);
 
-        contentPanel = new JPanel(new GridBagLayout());
-        contentPanel.setSize(1800, 1200);
-        contentPanel.setBorder(BorderFactory.createLineBorder(Color.BLACK, 20, false));
+        contentPanel = new JPanel(new BorderLayout(0, 0));
+        contentPanel.setBorder(BorderFactory.createLineBorder(Color.BLACK, 10, false));
         frame.add(contentPanel, BorderLayout.CENTER);
 
-        GridBagConstraints c = new GridBagConstraints();
-        c.fill = GridBagConstraints.BOTH;
-        c.weightx = .5;
-        c.weighty = .5;
-        c.anchor = GridBagConstraints.CENTER;
-
         JPanel chessboardPanel = new JPanel(new GridLayout(8, 8, 0, 0));
-        chessboardPanel.setPreferredSize(new Dimension(1024, 832));
         chessboardPanel.setBackground(Color.BLACK);
-        contentPanel.add(chessboardPanel, c);
-
-        GridBagConstraints x = new GridBagConstraints();
-        c.fill = GridBagConstraints.BOTH;
-
-        c.weighty = .5;
-        c.anchor = GridBagConstraints.CENTER;
+        contentPanel.add(chessboardPanel, BorderLayout.CENTER);
 
         JPanel infoPanel = new JPanel();
         infoPanel.setBackground(Color.ORANGE);
-        infoPanel.setSize(100, 1000);
-        contentPanel.add(infoPanel, c);
+        contentPanel.add(infoPanel, BorderLayout.SOUTH);
 
         // make the board
         board.assemble();
@@ -71,7 +59,31 @@ public class Client {
             chessboardPanel.add(box);
         }
 
+        // whose turn it is and how the game ended
+        statusLabel.setText(board.status());
+        statusLabel.setFont(new Font("SANS_SERIF", Font.BOLD, 24));
+        infoPanel.add(statusLabel);
+
+        JButton newGameButton = new JButton("New Game");
+        newGameButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                newGame();
+            }
+        });
+        infoPanel.add(newGameButton);
+
         frame.setVisible(true);
+    }
+
+    public static void newGame() {
+        refreshMovementOptions();
+        if (currentBox != null) {
+            deselectBox(currentBox);
+            currentBox = null;
+        }
+        board.reset();
+        statusLabel.setText(board.status());
     }
 
     public static void highlightSelectedPiece(ChessBox newBox) {
@@ -114,10 +126,9 @@ public class Client {
                 }
             }
         } else {
-            if (currentBox.chessPiece.move() != null && currentBox.chessPiece.move().contains(newBox.chessPiece.coords)
-                    || currentBox.chessPiece.attack() != null
-                            && currentBox.chessPiece.attack().contains(newBox.chessPiece.coords)) {
+            if (board.legalMoves(currentBox.chessPiece).contains(newBox.chessPiece.coords)) {
                 board.move(currentBox, newBox);
+                statusLabel.setText(board.status());
                 deselectBox(currentBox);
                 currentBox = null;
                 refreshMovementOptions();
@@ -150,25 +161,21 @@ public class Client {
         movementOptionsStack = new Stack<ChessBox>();
         attackOptionsStack = new Stack<ChessBox>();
 
-        for (Coordinates coordinate : currentBox.chessPiece.move()) {
-            if (board.grid.containsKey(coordinate.position)) {
-                ChessBox box = board.grid.get(coordinate.position);
+        for (Coordinates coordinate : board.legalMoves(currentBox.chessPiece)) {
+            ChessBox box = board.search(coordinate.position);
+            boolean attack = !(box.chessPiece instanceof Empty);
+            if (currentBox.chessPiece instanceof Pawn && coordinate.equals(board.enPassantTarget)) {
+                attack = true;
+            }
+
+            if (attack) {
+                attackOptionsStack.add(box);
+            } else {
                 movementOptionsStack.add(box);
-                box.add(new MovementMarker(false));
-                box.revalidate();
-                box.repaint();
             }
-        }
-        for (Coordinates coordinate : currentBox.chessPiece.attack()) {
-            if (board.grid.containsKey(coordinate.position)
-                    && !(board.search(coordinate.position).chessPiece instanceof Empty)
-                    && board.search(coordinate.position).chessPiece.team != currentBox.chessPiece.team) {
-                ChessBox box = board.grid.get(coordinate.position);
-                attackOptionsStack.add(board.grid.get(coordinate.position));
-                box.add(new MovementMarker(true));
-                box.revalidate();
-                box.repaint();
-            }
+            box.add(new MovementMarker(attack));
+            box.revalidate();
+            box.repaint();
         }
     }
 

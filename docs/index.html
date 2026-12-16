@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Chess</title>
+		<style>
+			body { margin: 0; background: #1f1e1c; color: #fff; font-family: sans-serif; text-align: center; }
+			#app { width: 724px; height: 832px; margin: 0 auto; }
+			p { margin: 8px; }
+			a { color: #d4ab26; }
+		</style>
+	</head>
+	<body>
+		<p id="status" role="status">Starting Java in your browser. This can take up to a minute.</p>
+		<div id="app"></div>
+		<p>
+			Two players, one board. Click a piece, then a marked square.
+			<a href="https://github.com/natewbrooks/chess">Source</a> -
+			<a href="https://cheerpj.com">Built with CheerpJ</a>
+		</p>
+		<script src="https://cjrtnc.leaningtech.com/4.2/loader.js"></script>
+		<script type="module">
+			const app = document.getElementById('app');
+			const status = document.getElementById('status');
+			try {
+				await cheerpjInit({ version: 8, status: 'none' });
+				cheerpjCreateDisplay(-1, -1, app);
+				// the window title shows up once the game is ready
+				const timer = setInterval(() => {
+					if (app.textContent.includes('Chess')) {
+						status.textContent = 'Ready.';
+						clearInterval(timer);
+					}
+				}, 500);
+				await cheerpjRunJar('/app' + new URL('chess.jar', location.href).pathname);
+			} catch (error) {
+				status.textContent = 'The game could not start: ' + error;
+			}
+		</script>
+	</body>
+</html>

@@ -15,10 +15,10 @@ public class Rook extends Piece {
     public Rook(Coordinates c, Team team) {
         super(c, team);
         whiteIcon = new ImageIcon(
-                new ImageIcon("chess/icons/WhiteRook60.png").getImage().getScaledInstance(75, 75,
+                new ImageIcon(Rook.class.getResource("/chess/icons/WhiteRook60.png")).getImage().getScaledInstance(75, 75,
                         Image.SCALE_SMOOTH));
         blackIcon = new ImageIcon(
-                new ImageIcon("chess/icons/BlackRook60.png").getImage().getScaledInstance(75, 75,
+                new ImageIcon(Rook.class.getResource("/chess/icons/BlackRook60.png")).getImage().getScaledInstance(75, 75,
                         Image.SCALE_SMOOTH));
         switch (team) {
             case WHITE:
@@ -36,8 +36,8 @@ public class Rook extends Piece {
 
     public Rook(char row, int col) {
         super(row, col);
-        whiteIcon = new ImageIcon("chess/icons/WhiteRook60.png");
-        blackIcon = new ImageIcon("chess/icons/BlackRook60.png");
+        whiteIcon = new ImageIcon(Rook.class.getResource("/chess/icons/WhiteRook60.png"));
+        blackIcon = new ImageIcon(Rook.class.getResource("/chess/icons/BlackRook60.png"));
     }
 
     public ArrayList<Coordinates> move() {

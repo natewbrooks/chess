@@ -39,8 +39,8 @@ public class ChessBox extends JLayeredPane implements MouseListener {
         chessPiece = new Empty(row, col);
         iconPanel = new JPanel();
         iconPanel.setOpaque(false);
-        iconPanel.setPreferredSize(new Dimension(75, 100));
-        iconPanel.setBounds(45, 10, 75, 100);
+        iconPanel.setPreferredSize(new Dimension(75, 85));
+        iconPanel.setBounds(6, 0, 75, 85);
         this.add(iconPanel);
         this.setOpaque(true);
         this.setBorder(new EmptyBorder(0, 0, 0, 0));
@@ -69,17 +69,17 @@ public class ChessBox extends JLayeredPane implements MouseListener {
     public <T> void createLabel(T data) {
         label = new JLabel("" + data);
         label.setForeground(this.getBackground() == colorOne ? colorTwo : colorOne);
-        label.setFont(new Font("SANS_SERIF", Font.BOLD, 20));
+        label.setFont(new Font("SANS_SERIF", Font.BOLD, 14));
         JPanel panel = new JPanel();
         panel.setOpaque(false); // This makes the panel transparent
-        panel.setPreferredSize(new Dimension(50, 50));
+        panel.setPreferredSize(new Dimension(20, 30));
         panel.add(label);
 
         if (data instanceof Integer) { // If it is a number, it goes to the top left
-            panel.setBounds(0, 0, 50, 50);
+            panel.setBounds(0, 0, 20, 30);
             this.add(panel);
         } else { // If it is a character, it goes to the bottom right
-            panel.setBounds(125, 100, 50, 50);
+            panel.setBounds(66, 56, 20, 30);
             this.add(panel);
         }
     }

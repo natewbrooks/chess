@@ -69,6 +69,10 @@ public class Coordinates {
             case 8:
                 this.charCol = 'H';
                 break;
+            default:
+                // off the board
+                this.charCol = '?';
+                break;
         }
     }
 

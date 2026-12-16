@@ -15,10 +15,10 @@ public class Knight extends Piece {
     public Knight(Coordinates c, Team team) {
         super(c, team);
         whiteIcon = new ImageIcon(
-                new ImageIcon("chess/icons/WhiteKnight60.png").getImage().getScaledInstance(75, 75,
+                new ImageIcon(Knight.class.getResource("/chess/icons/WhiteKnight60.png")).getImage().getScaledInstance(75, 75,
                         Image.SCALE_SMOOTH));
         blackIcon = new ImageIcon(
-                new ImageIcon("chess/icons/BlackKnight60.png").getImage().getScaledInstance(75, 75,
+                new ImageIcon(Knight.class.getResource("/chess/icons/BlackKnight60.png")).getImage().getScaledInstance(75, 75,
                         Image.SCALE_SMOOTH));
         switch (team) {
             case WHITE:
@@ -36,8 +36,8 @@ public class Knight extends Piece {
 
     public Knight(char row, int col) {
         super(row, col);
-        whiteIcon = new ImageIcon("chess/icons/WhiteKnight60.png");
-        blackIcon = new ImageIcon("chess/icons/BlackKnight60.png");
+        whiteIcon = new ImageIcon(Knight.class.getResource("/chess/icons/WhiteKnight60.png"));
+        blackIcon = new ImageIcon(Knight.class.getResource("/chess/icons/BlackKnight60.png"));
     }
 
     public ArrayList<Coordinates> move() {

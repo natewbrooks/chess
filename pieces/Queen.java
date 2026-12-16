@@ -15,10 +15,10 @@ public class Queen extends Piece {
     public Queen(Coordinates c, Team team) {
         super(c, team);
         whiteIcon = new ImageIcon(
-                new ImageIcon("chess/icons/WhiteQueen60.png").getImage().getScaledInstance(75, 75,
+                new ImageIcon(Queen.class.getResource("/chess/icons/WhiteQueen60.png")).getImage().getScaledInstance(75, 75,
                         Image.SCALE_SMOOTH));
         blackIcon = new ImageIcon(
-                new ImageIcon("chess/icons/BlackQueen60.png").getImage().getScaledInstance(75, 75,
+                new ImageIcon(Queen.class.getResource("/chess/icons/BlackQueen60.png")).getImage().getScaledInstance(75, 75,
                         Image.SCALE_SMOOTH));
         switch (team) {
             case WHITE:
@@ -36,8 +36,8 @@ public class Queen extends Piece {
 
     public Queen(char row, int col) {
         super(row, col);
-        whiteIcon = new ImageIcon("chess/icons/WhiteQueen60.png");
-        blackIcon = new ImageIcon("chess/icons/BlackQueen60.png");
+        whiteIcon = new ImageIcon(Queen.class.getResource("/chess/icons/WhiteQueen60.png"));
+        blackIcon = new ImageIcon(Queen.class.getResource("/chess/icons/BlackQueen60.png"));
     }
 
     public ArrayList<Coordinates> move() {
