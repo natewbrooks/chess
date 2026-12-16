@@ -35,9 +35,13 @@ public class Client {
     public static void main(String[] args) {
         JFrame frame = new JFrame("Chess");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        // the web page turns this on to hide the title bar
+        frame.setUndecorated(Boolean.getBoolean("chess.web"));
         frame.setSize(720, 780);
         frame.setLayout(new BorderLayout(0, 0));
-        frame.setLocationRelativeTo(null);
+        if (!frame.isUndecorated()) {
+            frame.setLocationRelativeTo(null);
+        }
         frame.getContentPane().setBackground(Color.BLACK);
         frame.setResizable(false);
 

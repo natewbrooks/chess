@@ -6,8 +6,9 @@
 		<title>Chess</title>
 		<style>
 			body { margin: 0; background: #1f1e1c; color: #fff; font-family: sans-serif; text-align: center; }
-			#app { width: 724px; height: 832px; margin: 0 auto; }
+			#app { width: 720px; height: 806px; margin: 0 auto; }
 			p { margin: 8px; }
+			#status { min-height: 1.2em; }
 			a { color: #d4ab26; }
 		</style>
 	</head>
@@ -24,12 +25,12 @@
 			const app = document.getElementById('app');
 			const status = document.getElementById('status');
 			try {
-				await cheerpjInit({ version: 8, status: 'none' });
+				await cheerpjInit({ version: 8, status: 'none', javaProperties: ['chess.web=true'] });
 				cheerpjCreateDisplay(-1, -1, app);
-				// the window title shows up once the game is ready
+				// the canvas shows up once the game is drawn
 				const timer = setInterval(() => {
-					if (app.textContent.includes('Chess')) {
-						status.textContent = 'Ready.';
+					if (app.querySelector('canvas')) {
+						status.textContent = '';
 						clearInterval(timer);
 					}
 				}, 500);
