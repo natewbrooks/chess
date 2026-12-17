@@ -1,6 +1,6 @@
 # Chess
 
-Two-player chess in Java Swing. Play it in the browser: https://natewbrooks.github.io/chess/
+Two-player chess in Java Swing. Play it in the browser: https://natewbrooks.com/chess/
 
 Supports castling, en passant, promotion to a queen, check, checkmate and stalemate. The side panel shows whose turn it is and every move, with undo, draw, resign and new game.
 
